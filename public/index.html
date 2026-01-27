@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lumifillet - Instant Messaging</title>
+    <title>Lumifillet</title>
 
     <!-- Meta Tags & Icons -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -18,13 +18,14 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- QR Code Library -->
+    <!-- QR Code & Scanner Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
 
     <!-- Firebase SDKs (Compat Version for auto-init) -->
-    <script defer src="/__/firebase/12.5.0/firebase-app-compat.js"></script>
-    <script defer src="/__/firebase/12.5.0/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+    <script src="/__/firebase/12.5.0/firebase-app-compat.js"></script>
+    <script src="/__/firebase/12.5.0/firebase-database-compat.js"></script>
+    <script src="/__/firebase/init.js?useEmulator=true"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -43,11 +44,11 @@
         }
 
         /* Modal Animation */
-        #qr-modal.hidden {
+        .modal-overlay.hidden {
             display: none;
         }
 
-        #qr-modal:not(.hidden) {
+        .modal-overlay:not(.hidden) {
             display: flex;
         }
 
@@ -67,7 +68,7 @@
             }
         }
 
-        /* QR Animation */
+        /* Animations */
         .scale-in {
             animation: scaleIn 0.2s ease-out forwards;
         }
@@ -82,6 +83,11 @@
                 transform: scale(1);
                 opacity: 1;
             }
+        }
+
+        #reader video {
+            border-radius: 1.5rem;
+            object-fit: cover;
         }
     </style>
 </head>
@@ -121,10 +127,17 @@
                 <div class="space-y-3">
                     <input type="text" id="join-id" maxlength="4" placeholder="e.g. x7y2"
                         class="w-full p-4 border-2 border-slate-100 rounded-2xl text-center text-2xl font-mono focus:border-indigo-500 focus:bg-white bg-slate-50 outline-none transition-all uppercase placeholder:text-slate-300">
-                    <button onclick="joinChat()"
-                        class="w-full py-4 border-2 border-indigo-600 text-indigo-600 rounded-2xl font-bold hover:bg-indigo-50 active:scale-[0.98] transition-all">
-                        Join Room
-                    </button>
+
+                    <div class="flex gap-2">
+                        <button onclick="joinChat()"
+                            class="flex-1 py-4 border-2 border-indigo-600 text-indigo-600 rounded-2xl font-bold hover:bg-indigo-50 active:scale-[0.98] transition-all">
+                            Join Room
+                        </button>
+                        <button onclick="startScanner()"
+                            class="w-16 py-4 bg-slate-900 text-white rounded-2xl flex items-center justify-center hover:bg-slate-800 active:scale-[0.98] transition-all shadow-lg">
+                            <i class="fa-solid fa-camera text-xl"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -156,10 +169,9 @@
                     </div>
                 </div>
 
-                <div class="w-10"></div> <!-- Balance spacer -->
+                <div class="w-10"></div>
             </header>
 
-            <!-- Messages List -->
             <div id="message-container" class="flex-1 overflow-y-auto p-4 space-y-4 hide-scrollbar">
                 <div id="load-more-btn" onclick="loadMore()" class="hidden py-4 text-center">
                     <button
@@ -167,12 +179,9 @@
                         Load History
                     </button>
                 </div>
-                <div id="messages-list" class="space-y-4">
-                    <!-- Messages injected here -->
-                </div>
+                <div id="messages-list" class="space-y-4"></div>
             </div>
 
-            <!-- Chat Input -->
             <div class="p-4 bg-white border-t pb-6 md:pb-4">
                 <form id="chat-form" class="flex items-end gap-2">
                     <div
@@ -191,18 +200,16 @@
             </div>
         </div>
 
-        <!-- QR Modal -->
+        <!-- Share QR Modal -->
         <div id="qr-modal"
-            class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-md z-50 items-center justify-center p-6 transition-all duration-300">
+            class="modal-overlay hidden absolute inset-0 bg-slate-900/80 backdrop-blur-md z-50 items-center justify-center p-6 transition-all duration-300">
             <div
                 class="bg-white w-full max-w-[300px] rounded-[2.5rem] p-8 flex flex-col items-center space-y-6 shadow-2xl scale-in">
                 <div class="text-center space-y-1">
                     <h3 class="font-black text-xl text-slate-800 tracking-tight">Invite Friends</h3>
                     <p class="text-xs text-slate-400">Scan this code to join the chat</p>
                 </div>
-
                 <div id="qrcode" class="p-4 bg-white rounded-3xl border-4 border-slate-50 shadow-inner"></div>
-
                 <div class="flex flex-col items-center gap-2 w-full">
                     <div
                         class="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">
@@ -216,26 +223,47 @@
             </div>
         </div>
 
+        <!-- Scanner UI Modal -->
+        <div id="scanner-modal"
+            class="modal-overlay hidden absolute inset-0 bg-slate-900 z-50 flex-col items-center justify-center p-4">
+            <div class="w-full flex justify-between items-center absolute top-0 p-6 z-10">
+                <h2 class="text-white font-bold tracking-tight">Scanner</h2>
+                <button onclick="stopScanner()"
+                    class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div
+                class="w-full max-w-sm aspect-square relative overflow-hidden rounded-[2.5rem] border-4 border-indigo-500 shadow-2xl shadow-indigo-500/20">
+                <div id="reader" class="w-full h-full bg-black"></div>
+                <!-- Scanning animation overlay -->
+                <div
+                    class="absolute inset-x-8 top-1/2 h-0.5 bg-indigo-400 animate-bounce shadow-[0_0_15px_rgba(129,140,248,1)]">
+                </div>
+            </div>
+
+            <div class="mt-8 text-center px-8">
+                <p id="scanner-status" class="text-slate-400 text-sm font-medium">Align the QR code inside the frame</p>
+            </div>
+        </div>
+
     </div>
 
     <script>
-        // Use window.onload to ensure Firebase auto-init scripts have executed
         window.addEventListener('load', () => {
-            // Service Worker Registration
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('/sw.js')
                     .then(reg => console.log('Service Worker registered'))
                     .catch(err => console.log('Service Worker registration failed', err));
             }
 
-            // Initialize app logic once Firebase is ready
-            // The Firebase Compat SDK automatically initializes 'firebase' if init.js is included
             const db = firebase.database();
-
             let currentChatId = null;
             let userId = localStorage.getItem('lumi_uid') || 'user_' + Math.random().toString(36).substr(2, 9);
             localStorage.setItem('lumi_uid', userId);
             let oldestMessageKey = null;
+            let html5QrCode = null;
 
             const viewLanding = document.getElementById('view-landing');
             const viewChat = document.getElementById('view-chat');
@@ -246,11 +274,72 @@
             const joinInput = document.getElementById('join-id');
             const loadMoreBtn = document.getElementById('load-more-btn');
             const qrModal = document.getElementById('qr-modal');
-            const inputHint = document.getElementById('input-hint');
+            const scannerModal = document.getElementById('scanner-modal');
+            const scannerStatus = document.getElementById('scanner-status');
 
             const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-            if (isMobile) inputHint.innerText = "Tap send to message";
+            if (isMobile) document.getElementById('input-hint').innerText = "Tap send to message";
 
+            // --- SCANNER LOGIC ---
+            window.startScanner = async () => {
+                scannerModal.classList.remove('hidden');
+                scannerStatus.innerText = "Initializing camera...";
+                scannerStatus.className = "text-slate-400 text-sm font-medium";
+
+                html5QrCode = new Html5Qrcode("reader");
+                const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+                try {
+                    await html5QrCode.start(
+                        { facingMode: "environment" },
+                        config,
+                        (decodedText) => {
+                            validateAndJoin(decodedText);
+                        }
+                    );
+                    scannerStatus.innerText = "Point at a Lumifillet QR code";
+                } catch (err) {
+                    scannerStatus.innerText = "Camera error: Please check permissions.";
+                    scannerStatus.className = "text-red-400 text-sm font-bold";
+                    console.error(err);
+                }
+            };
+
+            const validateAndJoin = (url) => {
+                const trustedDomain = "https://lumifillet.web.app/";
+
+                if (url.startsWith(trustedDomain)) {
+                    const params = new URLSearchParams(url.split('?')[1]);
+                    const room = params.get('room');
+
+                    if (room && room.length === 4) {
+                        scannerStatus.innerText = "Room found! Joining...";
+                        scannerStatus.className = "text-green-400 text-sm font-bold";
+
+                        setTimeout(() => {
+                            stopScanner();
+                            enterRoom(room.toLowerCase());
+                        }, 800);
+                        return;
+                    }
+                }
+
+                // If invalid link
+                scannerStatus.innerText = "Invalid or untrusted QR code.";
+                scannerStatus.className = "text-red-400 text-sm font-bold";
+            };
+
+            window.stopScanner = async () => {
+                if (html5QrCode) {
+                    try {
+                        await html5QrCode.stop();
+                    } catch (e) { }
+                    html5QrCode = null;
+                }
+                scannerModal.classList.add('hidden');
+            };
+
+            // --- NAVIGATION & CHAT LOGIC ---
             window.startNewChat = () => {
                 const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
                 let id = '';
@@ -347,11 +436,7 @@
 
             window.loadMore = async () => {
                 if (!oldestMessageKey) return;
-                const snapshot = await db.ref(`chats/${currentChatId}`)
-                    .orderByKey()
-                    .endBefore(oldestMessageKey)
-                    .limitToLast(15)
-                    .once('value');
+                const snapshot = await db.ref(`chats/${currentChatId}`).orderByKey().endBefore(oldestMessageKey).limitToLast(15).once('value');
                 const data = snapshot.val();
                 if (data) {
                     const keys = Object.keys(data);
@@ -404,11 +489,9 @@
             chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
 
             msgInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    if (!isMobile && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-                        e.preventDefault();
-                        sendMessage();
-                    }
+                if (e.key === 'Enter' && !isMobile && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    sendMessage();
                 }
             });
 
