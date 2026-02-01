@@ -1,509 +1,665 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Lumifillet</title>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lumifillet</title>
+        <!-- Meta Tags & Icons -->
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Lumifillet" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="theme-color" content="#fff" />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+        <link rel="apple-touch-icon" href="/assets/images/favicon.png" />
 
-    <!-- Meta Tags & Icons -->
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Lumifillet" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#fff" />
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
-    <link rel="apple-touch-icon" href="/assets/images/favicon.png" />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        />
+        <!-- QR Code & Scanner Libraries -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <script src="https://unpkg.com/html5-qrcode"></script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- QR Code & Scanner Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
+        <!-- Firebase SDKs -->
+        <script src="/__/firebase/12.5.0/firebase-app-compat.js"></script>
+        <script src="/__/firebase/12.5.0/firebase-database-compat.js"></script>
+        <script src="/__/firebase/init.js?useEmulator=true"></script>
 
-    <!-- Firebase SDKs (Compat Version for auto-init) -->
-    <script src="/__/firebase/12.5.0/firebase-app-compat.js"></script>
-    <script src="/__/firebase/12.5.0/firebase-database-compat.js"></script>
-    <script src="/__/firebase/init.js?useEmulator=true"></script>
-
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-
-        .hide-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-
-        .hide-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        /* Modal Animation */
-        .modal-overlay.hidden {
-            display: none;
-        }
-
-        .modal-overlay:not(.hidden) {
-            display: flex;
-        }
-
-        .copy-btn {
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-
-        .message-bubble:hover+.copy-btn,
-        .copy-btn:hover {
-            opacity: 1;
-        }
-
-        @media (max-width: 768px) {
-            .copy-btn {
-                opacity: 0.6;
+        <style>
+            @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+            body {
+                font-family: "Inter", sans-serif;
             }
-        }
+            .hide-scrollbar::-webkit-scrollbar {
+                display: none;
+            }
+            .hide-scrollbar {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
 
-        /* Animations */
-        .scale-in {
-            animation: scaleIn 0.2s ease-out forwards;
-        }
+            .modal-overlay.hidden {
+                display: none;
+            }
+            .modal-overlay:not(.hidden) {
+                display: flex;
+            }
 
-        @keyframes scaleIn {
-            from {
-                transform: scale(0.9);
+            .action-btn {
                 opacity: 0;
+                transition: opacity 0.2s;
             }
-
-            to {
-                transform: scale(1);
+            .message-row:hover .action-btn {
                 opacity: 1;
             }
-        }
-
-        #reader video {
-            border-radius: 1.5rem;
-            object-fit: cover;
-        }
-    </style>
-</head>
-
-<body class="bg-slate-50 text-slate-900 h-screen flex flex-col items-center justify-center">
-
-    <div id="app"
-        class="w-full max-w-md h-[100dvh] md:h-[90vh] bg-white md:rounded-3xl shadow-2xl overflow-hidden flex flex-col relative border border-slate-100">
-
-        <!-- View: Landing -->
-        <div id="view-landing"
-            class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-8 animate-in fade-in duration-500">
-            <div
-                class="w-24 h-24 bg-indigo-600 rounded-[2rem] flex items-center justify-center shadow-2xl shadow-indigo-200 rotate-6 hover:rotate-0 transition-transform duration-300">
-                <i class="fa-solid fa-bolt-lightning text-white text-5xl"></i>
-            </div>
-
-            <div class="space-y-2">
-                <h1 class="text-4xl font-black tracking-tight text-slate-800 italic">Lumifillet</h1>
-                <p class="text-slate-500 text-sm px-4">Instant messaging with zero friction.<br>Scan to join, type to
-                    talk.</p>
-            </div>
-
-            <div class="w-full space-y-4 pt-4">
-                <button onclick="startNewChat()"
-                    class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg shadow-lg hover:bg-indigo-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-plus"></i>
-                    Start New Chat
-                </button>
-
-                <div class="flex items-center gap-4 py-2">
-                    <div class="h-px bg-slate-200 flex-1"></div>
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Or Join via ID</span>
-                    <div class="h-px bg-slate-200 flex-1"></div>
-                </div>
-
-                <div class="space-y-3">
-                    <input type="text" id="join-id" maxlength="4" placeholder="e.g. x7y2"
-                        class="w-full p-4 border-2 border-slate-100 rounded-2xl text-center text-2xl font-mono focus:border-indigo-500 focus:bg-white bg-slate-50 outline-none transition-all uppercase placeholder:text-slate-300">
-
-                    <div class="flex gap-2">
-                        <button onclick="joinChat()"
-                            class="flex-1 py-4 border-2 border-indigo-600 text-indigo-600 rounded-2xl font-bold hover:bg-indigo-50 active:scale-[0.98] transition-all">
-                            Join Room
-                        </button>
-                        <button onclick="startScanner()"
-                            class="w-16 py-4 bg-slate-900 text-white rounded-2xl flex items-center justify-center hover:bg-slate-800 active:scale-[0.98] transition-all shadow-lg">
-                            <i class="fa-solid fa-camera text-xl"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- View: Chat -->
-        <div id="view-chat" class="hidden flex-1 flex flex-col h-full bg-slate-50 overflow-hidden">
-            <!-- Chat Header -->
-            <header class="bg-white border-b px-4 py-4 flex items-center justify-between z-10 shadow-sm">
-                <button onclick="exitChat()"
-                    class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 transition text-slate-500">
-                    <i class="fa-solid fa-arrow-left"></i>
-                </button>
-
-                <div class="flex flex-col items-center">
-                    <div class="flex items-center gap-2">
-                        <span id="display-chat-id"
-                            class="text-xl font-mono font-black text-slate-800 tracking-tighter">----</span>
-                        <div class="h-2 w-2 rounded-full bg-green-500"></div>
-                    </div>
-                    <div class="flex gap-4 mt-1">
-                        <button onclick="copyRoomId()"
-                            class="text-[10px] font-bold uppercase text-slate-400 hover:text-indigo-600 flex items-center gap-1">
-                            <i class="fa-solid fa-copy"></i> Copy Link
-                        </button>
-                        <button onclick="showQR()"
-                            class="text-[10px] font-bold uppercase text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-                            <i class="fa-solid fa-qrcode"></i> Show QR
-                        </button>
-                    </div>
-                </div>
-
-                <div class="w-10"></div>
-            </header>
-
-            <div id="message-container" class="flex-1 overflow-y-auto p-4 space-y-4 hide-scrollbar">
-                <div id="load-more-btn" onclick="loadMore()" class="hidden py-4 text-center">
-                    <button
-                        class="bg-slate-200/50 px-4 py-1.5 rounded-full text-[10px] font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-200 transition">
-                        Load History
-                    </button>
-                </div>
-                <div id="messages-list" class="space-y-4"></div>
-            </div>
-
-            <div class="p-4 bg-white border-t pb-6 md:pb-4">
-                <form id="chat-form" class="flex items-end gap-2">
-                    <div
-                        class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 flex items-center min-h-[48px] border border-transparent focus-within:border-indigo-200 focus-within:bg-white transition-all">
-                        <textarea id="message-input" rows="1" placeholder="Type a message..."
-                            class="w-full bg-transparent border-none focus:ring-0 text-sm resize-none max-h-32 outline-none py-1"></textarea>
-                    </div>
-                    <button type="submit"
-                        class="w-12 h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-90 transition-all shrink-0">
-                        <i class="fa-solid fa-paper-plane"></i>
-                    </button>
-                </form>
-                <p id="input-hint"
-                    class="text-[9px] text-center text-slate-400 mt-2 font-medium uppercase tracking-tighter">Enter to
-                    send · Shift+Enter for new line</p>
-            </div>
-        </div>
-
-        <!-- Share QR Modal -->
-        <div id="qr-modal"
-            class="modal-overlay hidden absolute inset-0 bg-slate-900/80 backdrop-blur-md z-50 items-center justify-center p-6 transition-all duration-300">
-            <div
-                class="bg-white w-full max-w-[300px] rounded-[2.5rem] p-8 flex flex-col items-center space-y-6 shadow-2xl scale-in">
-                <div class="text-center space-y-1">
-                    <h3 class="font-black text-xl text-slate-800 tracking-tight">Invite Friends</h3>
-                    <p class="text-xs text-slate-400">Scan this code to join the chat</p>
-                </div>
-                <div id="qrcode" class="p-4 bg-white rounded-3xl border-4 border-slate-50 shadow-inner"></div>
-                <div class="flex flex-col items-center gap-2 w-full">
-                    <div
-                        class="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100">
-                        ID: <span id="qr-room-id-text">----</span>
-                    </div>
-                    <button onclick="hideQR()"
-                        class="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl hover:bg-slate-800 transition shadow-lg">
-                        Got it!
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Scanner UI Modal -->
-        <div id="scanner-modal"
-            class="modal-overlay hidden absolute inset-0 bg-slate-900 z-50 flex-col items-center justify-center p-4">
-            <div class="w-full flex justify-between items-center absolute top-0 p-6 z-10">
-                <h2 class="text-white font-bold tracking-tight">Scanner</h2>
-                <button onclick="stopScanner()"
-                    class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div
-                class="w-full max-w-sm aspect-square relative overflow-hidden rounded-[2.5rem] border-4 border-indigo-500 shadow-2xl shadow-indigo-500/20">
-                <div id="reader" class="w-full h-full bg-black"></div>
-                <!-- Scanning animation overlay -->
-                <div
-                    class="absolute inset-x-8 top-1/2 h-0.5 bg-indigo-400 animate-bounce shadow-[0_0_15px_rgba(129,140,248,1)]">
-                </div>
-            </div>
-
-            <div class="mt-8 text-center px-8">
-                <p id="scanner-status" class="text-slate-400 text-sm font-medium">Align the QR code inside the frame</p>
-            </div>
-        </div>
-
-    </div>
-
-    <script>
-        window.addEventListener('load', () => {
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('/sw.js')
-                    .then(reg => console.log('Service Worker registered'))
-                    .catch(err => console.log('Service Worker registration failed', err));
+            @media (max-width: 768px) {
+                .action-btn {
+                    opacity: 0.6;
+                }
             }
 
-            const db = firebase.database();
-            let currentChatId = null;
-            let userId = localStorage.getItem('lumi_uid') || 'user_' + Math.random().toString(36).substr(2, 9);
-            localStorage.setItem('lumi_uid', userId);
-            let oldestMessageKey = null;
-            let html5QrCode = null;
-
-            const viewLanding = document.getElementById('view-landing');
-            const viewChat = document.getElementById('view-chat');
-            const msgContainer = document.getElementById('message-container');
-            const msgList = document.getElementById('messages-list');
-            const msgInput = document.getElementById('message-input');
-            const chatForm = document.getElementById('chat-form');
-            const joinInput = document.getElementById('join-id');
-            const loadMoreBtn = document.getElementById('load-more-btn');
-            const qrModal = document.getElementById('qr-modal');
-            const scannerModal = document.getElementById('scanner-modal');
-            const scannerStatus = document.getElementById('scanner-status');
-
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-            if (isMobile) document.getElementById('input-hint').innerText = "Tap send to message";
-
-            // --- SCANNER LOGIC ---
-            window.startScanner = async () => {
-                scannerModal.classList.remove('hidden');
-                scannerStatus.innerText = "Initializing camera...";
-                scannerStatus.className = "text-slate-400 text-sm font-medium";
-
-                html5QrCode = new Html5Qrcode("reader");
-                const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-
-                try {
-                    await html5QrCode.start(
-                        { facingMode: "environment" },
-                        config,
-                        (decodedText) => {
-                            validateAndJoin(decodedText);
-                        }
-                    );
-                    scannerStatus.innerText = "Point at a Lumifillet QR code";
-                } catch (err) {
-                    scannerStatus.innerText = "Camera error: Please check permissions.";
-                    scannerStatus.className = "text-red-400 text-sm font-bold";
-                    console.error(err);
+            .scale-in {
+                animation: scaleIn 0.2s ease-out forwards;
+            }
+            @keyframes scaleIn {
+                from {
+                    transform: scale(0.9);
+                    opacity: 0;
                 }
-            };
+                to {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+            }
 
-            const validateAndJoin = (url) => {
-                const trustedDomain = "https://lumifillet.web.app/";
+            #reader video {
+                border-radius: 1.5rem;
+                object-fit: cover;
+            }
+        </style>
+    </head>
+    <body
+        class="bg-slate-50 text-slate-900 h-screen flex flex-col items-center justify-center"
+    >
+        <div
+            id="app"
+            class="w-full max-w-md h-[100dvh] md:h-[90vh] bg-white md:rounded-3xl shadow-2xl overflow-hidden flex flex-col relative border border-slate-100"
+        >
+            <!-- View: Landing -->
+            <div
+                id="view-landing"
+                class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-8 animate-in fade-in duration-500"
+            >
+                <div
+                    class="w-24 h-24 bg-indigo-600 rounded-[2rem] flex items-center justify-center shadow-2xl shadow-indigo-200 rotate-6 hover:rotate-0 transition-transform duration-300"
+                >
+                    <i
+                        class="fa-solid fa-bolt-lightning text-white text-5xl"
+                    ></i>
+                </div>
 
-                if (url.startsWith(trustedDomain)) {
-                    const params = new URLSearchParams(url.split('?')[1]);
-                    const room = params.get('room');
+                <div class="space-y-2">
+                    <h1
+                        class="text-4xl font-black tracking-tight text-slate-800 italic"
+                    >
+                        Lumifillet
+                    </h1>
+                    <p class="text-slate-500 text-sm px-4">
+                        Instant messaging with zero friction.<br />Scan to join,
+                        type to talk.
+                    </p>
+                </div>
 
-                    if (room && room.length === 4) {
-                        scannerStatus.innerText = "Room found! Joining...";
-                        scannerStatus.className = "text-green-400 text-sm font-bold";
+                <div class="w-full space-y-4 pt-4">
+                    <button
+                        onclick="startNewChat()"
+                        class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg shadow-lg hover:bg-indigo-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                    >
+                        <i class="fa-solid fa-plus"></i>
+                        Start New Chat
+                    </button>
 
-                        setTimeout(() => {
+                    <div class="flex items-center gap-4 py-2">
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span
+                            class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"
+                            >Or Join via ID</span
+                        >
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <!-- Form wrapper to capture "Go" key natively on mobile -->
+                        <form
+                            onsubmit="event.preventDefault(); joinChat();"
+                            class="space-y-3"
+                        >
+                            <input
+                                type="text"
+                                id="join-id"
+                                maxlength="4"
+                                placeholder="e.g. x7y2"
+                                enterkeyhint="go"
+                                class="w-full p-4 border-2 border-slate-100 rounded-2xl text-center text-2xl font-mono focus:border-indigo-500 focus:bg-white bg-slate-50 outline-none transition-all uppercase placeholder:text-slate-300"
+                            />
+
+                            <div class="flex gap-2">
+                                <button
+                                    type="submit"
+                                    class="flex-1 py-4 border-2 border-indigo-600 text-indigo-600 rounded-2xl font-bold hover:bg-indigo-50 active:scale-[0.98] transition-all"
+                                >
+                                    Join Room
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="startScanner()"
+                                    class="w-16 py-4 bg-slate-900 text-white rounded-2xl flex items-center justify-center hover:bg-slate-800 active:scale-[0.98] transition-all shadow-lg"
+                                >
+                                    <i class="fa-solid fa-camera text-xl"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Chat -->
+            <div
+                id="view-chat"
+                class="hidden flex-1 flex flex-col h-full bg-slate-50 overflow-hidden"
+            >
+                <!-- Chat Header -->
+                <header
+                    class="bg-white border-b px-4 py-3 flex items-center justify-between z-10 shadow-sm"
+                >
+                    <button
+                        onclick="exitChat()"
+                        class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 transition text-slate-500"
+                    >
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+
+                    <div class="flex flex-col items-center flex-1">
+                        <div class="flex items-center gap-2">
+                            <span
+                                id="display-chat-id"
+                                class="text-lg font-mono font-black text-slate-800 tracking-tighter"
+                                >----</span
+                            >
+                            <div
+                                class="h-2 w-2 rounded-full bg-green-500 animate-pulse"
+                            ></div>
+                        </div>
+                        <div class="flex gap-3 mt-0.5">
+                            <button
+                                onclick="copyRoomId()"
+                                class="text-[9px] font-bold uppercase text-slate-400 hover:text-indigo-600 flex items-center gap-1"
+                            >
+                                <i class="fa-solid fa-copy"></i> Link
+                            </button>
+                            <button
+                                onclick="showQR()"
+                                class="text-[9px] font-bold uppercase text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                            >
+                                <i class="fa-solid fa-qrcode"></i> QR
+                            </button>
+                            <button
+                                onclick="confirmClearChat()"
+                                class="text-[9px] font-bold uppercase text-rose-500 hover:text-rose-700 flex items-center gap-1"
+                            >
+                                <i class="fa-solid fa-trash-can"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="w-10"></div>
+                </header>
+
+                <div
+                    id="message-container"
+                    class="flex-1 overflow-y-auto p-4 space-y-4 hide-scrollbar"
+                >
+                    <div
+                        id="load-more-btn"
+                        onclick="loadMore()"
+                        class="hidden py-4 text-center"
+                    >
+                        <button
+                            class="bg-slate-200/50 px-4 py-1.5 rounded-full text-[10px] font-bold text-slate-500 uppercase tracking-wider hover:bg-slate-200 transition"
+                        >
+                            Load History
+                        </button>
+                    </div>
+                    <div id="messages-list" class="space-y-4"></div>
+                </div>
+
+                <div class="p-4 bg-white border-t pb-6 md:pb-4">
+                    <form id="chat-form" class="flex items-end gap-2">
+                        <div
+                            class="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 flex items-center min-h-[48px] border border-transparent focus-within:border-indigo-200 focus-within:bg-white transition-all"
+                        >
+                            <textarea
+                                id="message-input"
+                                rows="1"
+                                placeholder="Type a message..."
+                                class="w-full bg-transparent border-none focus:ring-0 text-sm resize-none max-h-32 outline-none py-1"
+                            ></textarea>
+                        </div>
+                        <button
+                            type="submit"
+                            class="w-12 h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-90 transition-all shrink-0"
+                        >
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Confirm Modal -->
+            <div
+                id="confirm-modal"
+                class="modal-overlay hidden absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-[60] items-center justify-center p-6"
+            >
+                <div
+                    class="bg-white w-full max-w-[280px] rounded-[2rem] p-6 flex flex-col items-center space-y-4 shadow-2xl scale-in text-center"
+                >
+                    <div
+                        class="w-12 h-12 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center text-xl"
+                    >
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3
+                            id="confirm-title"
+                            class="font-black text-slate-800 text-base"
+                        >
+                            Confirm Action
+                        </h3>
+                        <p
+                            id="confirm-body"
+                            class="text-xs text-slate-500 mt-1"
+                        >
+                            This action cannot be undone.
+                        </p>
+                    </div>
+                    <div class="flex gap-2 w-full pt-2">
+                        <button
+                            onclick="closeConfirm()"
+                            class="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition text-sm"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            id="confirm-action-btn"
+                            class="flex-1 py-3 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 transition text-sm"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Share QR Modal -->
+            <div
+                id="qr-modal"
+                class="modal-overlay hidden absolute inset-0 bg-slate-900/80 backdrop-blur-md z-50 items-center justify-center p-6 transition-all duration-300"
+            >
+                <div
+                    class="bg-white w-full max-w-[300px] rounded-[2.5rem] p-8 flex flex-col items-center space-y-6 shadow-2xl scale-in"
+                >
+                    <div class="text-center space-y-1">
+                        <h3
+                            class="font-black text-xl text-slate-800 tracking-tight"
+                        >
+                            Invite Friends
+                        </h3>
+                        <p class="text-xs text-slate-400">
+                            Scan this code to join the chat
+                        </p>
+                    </div>
+                    <div
+                        id="qrcode"
+                        class="p-4 bg-white rounded-3xl border-4 border-slate-50 shadow-inner"
+                    ></div>
+                    <div class="flex flex-col items-center gap-2 w-full">
+                        <div
+                            class="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-4 py-2 rounded-full border border-indigo-100"
+                        >
+                            ID: <span id="qr-room-id-text">----</span>
+                        </div>
+                        <button
+                            onclick="hideQR()"
+                            class="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl hover:bg-slate-800 transition shadow-lg"
+                        >
+                            Got it!
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scanner UI Modal -->
+            <div
+                id="scanner-modal"
+                class="modal-overlay hidden absolute inset-0 bg-slate-900 z-50 flex-col items-center justify-center p-4"
+            >
+                <div
+                    class="w-full flex justify-between items-center absolute top-0 p-6 z-10"
+                >
+                    <h2 class="text-white font-bold tracking-tight">Scanner</h2>
+                    <button
+                        onclick="stopScanner()"
+                        class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white"
+                    >
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div
+                    class="w-full max-w-sm aspect-square relative overflow-hidden rounded-[2.5rem] border-4 border-indigo-500 shadow-2xl"
+                >
+                    <div id="reader" class="w-full h-full bg-black"></div>
+                    <div
+                        class="absolute inset-x-8 top-1/2 h-0.5 bg-indigo-400 animate-bounce"
+                    ></div>
+                </div>
+                <div
+                    class="mt-8 text-center px-8 text-slate-400 text-sm font-medium"
+                    id="scanner-status"
+                >
+                    Align the QR code
+                </div>
+            </div>
+        </div>
+
+        <script>
+            window.addEventListener("load", () => {
+                if ("serviceWorker" in navigator) {
+                    navigator.serviceWorker.register("/sw.js").catch(() => {});
+                }
+
+                const db = firebase.database();
+                let currentChatId = null;
+                let userId =
+                    localStorage.getItem("lumi_uid") ||
+                    "u_" + Math.random().toString(36).substr(2, 6);
+                localStorage.setItem("lumi_uid", userId);
+                let oldestMessageKey = null;
+                let html5QrCode = null;
+
+                const viewLanding = document.getElementById("view-landing");
+                const viewChat = document.getElementById("view-chat");
+                const msgContainer =
+                    document.getElementById("message-container");
+                const msgList = document.getElementById("messages-list");
+                const msgInput = document.getElementById("message-input");
+                const chatForm = document.getElementById("chat-form");
+                const joinInput = document.getElementById("join-id");
+                const loadMoreBtn = document.getElementById("load-more-btn");
+
+                const confirmModal = document.getElementById("confirm-modal");
+                const confirmTitle = document.getElementById("confirm-title");
+                const confirmBody = document.getElementById("confirm-body");
+                const confirmActionBtn =
+                    document.getElementById("confirm-action-btn");
+
+                const isMobile =
+                    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+                        navigator.userAgent
+                    );
+
+                // --- SCANNER ---
+                window.startScanner = async () => {
+                    document
+                        .getElementById("scanner-modal")
+                        .classList.remove("hidden");
+                    html5QrCode = new Html5Qrcode("reader");
+                    try {
+                        await html5QrCode.start(
+                            { facingMode: "environment" },
+                            { fps: 10, qrbox: 250 },
+                            (text) => validateAndJoin(text)
+                        );
+                    } catch (err) {
+                        document.getElementById("scanner-status").innerText =
+                            "Camera error.";
+                    }
+                };
+                const validateAndJoin = (url) => {
+                    const trustedDomain = "https://lumifillet.web.app/";
+                    if (url.startsWith(trustedDomain)) {
+                        const params = new URLSearchParams(url.split("?")[1]);
+                        const room = params.get("room");
+                        if (room && room.length === 4) {
                             stopScanner();
                             enterRoom(room.toLowerCase());
-                        }, 800);
-                        return;
+                        }
                     }
-                }
-
-                // If invalid link
-                scannerStatus.innerText = "Invalid or untrusted QR code.";
-                scannerStatus.className = "text-red-400 text-sm font-bold";
-            };
-
-            window.stopScanner = async () => {
-                if (html5QrCode) {
-                    try {
-                        await html5QrCode.stop();
-                    } catch (e) { }
-                    html5QrCode = null;
-                }
-                scannerModal.classList.add('hidden');
-            };
-
-            // --- NAVIGATION & CHAT LOGIC ---
-            window.startNewChat = () => {
-                const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-                let id = '';
-                for (let i = 0; i < 4; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
-                enterRoom(id);
-            };
-
-            window.joinChat = () => {
-                const id = joinInput.value.toLowerCase().trim();
-                if (id.length === 4) enterRoom(id);
-            };
-
-            window.exitChat = () => {
-                viewChat.classList.add('hidden');
-                viewLanding.classList.remove('hidden');
-                currentChatId = null;
-                msgList.innerHTML = '';
-                window.history.replaceState(null, "", window.location.pathname);
-            };
-
-            window.copyRoomId = () => {
-                const joinUrl = `https://lumifillet.web.app/?room=${currentChatId}`;
-                navigator.clipboard.writeText(joinUrl);
-                const btn = document.querySelector('[onclick="copyRoomId()"]');
-                const originalText = btn.innerHTML;
-                btn.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> Copied!';
-                setTimeout(() => btn.innerHTML = originalText, 2000);
-            };
-
-            window.handleCopyMessage = (btnElement) => {
-                const text = btnElement.getAttribute('data-text');
-                const tempInput = document.createElement("textarea");
-                tempInput.value = text;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                document.execCommand("copy");
-                document.body.removeChild(tempInput);
-                const originalIcon = btnElement.innerHTML;
-                btnElement.innerHTML = '<i class="fa-solid fa-check text-green-500"></i>';
-                setTimeout(() => { btnElement.innerHTML = originalIcon; }, 2000);
-            };
-
-            window.showQR = () => {
-                const qrContainer = document.getElementById('qrcode');
-                qrContainer.innerHTML = "";
-                const joinUrl = `https://lumifillet.web.app/?room=${currentChatId}`;
-                new QRCode(qrContainer, {
-                    text: joinUrl,
-                    width: 180,
-                    height: 180,
-                    colorDark: "#4f46e5",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-                document.getElementById('qr-room-id-text').innerText = currentChatId.toUpperCase();
-                qrModal.classList.remove('hidden');
-            };
-
-            window.hideQR = () => qrModal.classList.add('hidden');
-
-            const enterRoom = (id) => {
-                currentChatId = id;
-                document.getElementById('display-chat-id').innerText = id.toUpperCase();
-                viewLanding.classList.add('hidden');
-                viewChat.classList.remove('hidden');
-                msgList.innerHTML = '';
-                oldestMessageKey = null;
-                const newUrl = window.location.origin + window.location.pathname + '?room=' + id;
-                window.history.replaceState({ path: newUrl }, '', newUrl);
-                initChatListener(id);
-            };
-
-            const initChatListener = (id) => {
-                const chatRef = db.ref(`chats/${id}`).limitToLast(20);
-                chatRef.on('value', (snapshot) => {
-                    const data = snapshot.val();
-                    msgList.innerHTML = '';
-                    if (data) {
-                        const keys = Object.keys(data);
-                        oldestMessageKey = keys[0];
-                        keys.forEach(key => renderMessage(data[key]));
-                        loadMoreBtn.classList.toggle('hidden', keys.length < 20);
-                        msgContainer.scrollTop = msgContainer.scrollHeight;
-                    } else {
-                        msgList.innerHTML = `<div class="text-center py-10 space-y-4">
-                            <div class="bg-indigo-50 w-12 h-12 rounded-full flex items-center justify-center mx-auto text-indigo-400">
-                                 <i class="fa-solid fa-ghost"></i>
-                            </div>
-                            <p class="text-slate-400 text-xs font-medium uppercase tracking-widest">Quiet in here... Start the talk!</p>
-                        </div>`;
+                };
+                window.stopScanner = async () => {
+                    if (html5QrCode) {
+                        try {
+                            await html5QrCode.stop();
+                        } catch (e) {}
+                        html5QrCode = null;
                     }
-                });
-            };
+                    document
+                        .getElementById("scanner-modal")
+                        .classList.add("hidden");
+                };
 
-            window.loadMore = async () => {
-                if (!oldestMessageKey) return;
-                const snapshot = await db.ref(`chats/${currentChatId}`).orderByKey().endBefore(oldestMessageKey).limitToLast(15).once('value');
-                const data = snapshot.val();
-                if (data) {
-                    const keys = Object.keys(data);
-                    const prevHeight = msgContainer.scrollHeight;
-                    const fragment = document.createDocumentFragment();
-                    keys.forEach(key => fragment.appendChild(createMessageElement(data[key])));
-                    msgList.insertBefore(fragment, msgList.firstChild);
-                    oldestMessageKey = keys[0];
-                    msgContainer.scrollTop = msgContainer.scrollHeight - prevHeight;
-                } else {
-                    loadMoreBtn.classList.add('hidden');
-                }
-            };
+                // --- CHAT ACTIONS ---
+                window.confirmClearChat = () => {
+                    confirmTitle.innerText = "Clear History?";
+                    confirmBody.innerText =
+                        "Every message in this room will be deleted for everyone.";
+                    confirmActionBtn.onclick = () => {
+                        db.ref(`chats/${currentChatId}`).remove();
+                        closeConfirm();
+                    };
+                    confirmModal.classList.remove("hidden");
+                };
 
-            const createMessageElement = (msg) => {
-                const isMe = msg.sender === userId;
-                const div = document.createElement('div');
-                div.className = `flex items-start gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'}`;
-                const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                const wrapper = document.createElement('div');
-                wrapper.className = `message-bubble relative max-w-[80%] ${isMe ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-none shadow-md' : 'bg-white border border-slate-100 text-slate-800 rounded-2xl rounded-tl-none shadow-sm'} p-3`;
-                const p = document.createElement('p');
-                p.className = "text-sm break-words whitespace-pre-wrap";
-                p.textContent = msg.text;
-                const timeP = document.createElement('p');
-                timeP.className = "text-[9px] mt-1.5 opacity-60 text-right font-bold tracking-tighter uppercase";
-                timeP.textContent = time;
-                wrapper.appendChild(p);
-                wrapper.appendChild(timeP);
-                const copyBtn = document.createElement('button');
-                copyBtn.className = "copy-btn mt-1 text-slate-300 hover:text-indigo-500 transition-all p-1";
-                copyBtn.setAttribute('data-text', msg.text);
-                copyBtn.onclick = function () { window.handleCopyMessage(this); };
-                copyBtn.innerHTML = '<i class="fa-regular fa-clone text-[10px]"></i>';
-                div.appendChild(wrapper);
-                div.appendChild(copyBtn);
-                return div;
-            };
+                window.confirmDeleteMessage = (key) => {
+                    confirmTitle.innerText = "Delete message?";
+                    confirmBody.innerText =
+                        "This will remove the message for all users.";
+                    confirmActionBtn.onclick = () => {
+                        db.ref(`chats/${currentChatId}/${key}`).remove();
+                        closeConfirm();
+                    };
+                    confirmModal.classList.remove("hidden");
+                };
 
-            const renderMessage = (msg) => msgList.appendChild(createMessageElement(msg));
+                window.closeConfirm = () =>
+                    confirmModal.classList.add("hidden");
 
-            const sendMessage = () => {
-                const text = msgInput.value.trim();
-                if (!text || !currentChatId) return;
-                db.ref(`chats/${currentChatId}`).push({ text, sender: userId, timestamp: Date.now() });
-                msgInput.value = '';
-                msgInput.style.height = 'auto';
-            };
+                const enterRoom = (id) => {
+                    currentChatId = id;
+                    document.getElementById("display-chat-id").innerText =
+                        id.toUpperCase();
+                    viewLanding.classList.add("hidden");
+                    viewChat.classList.remove("hidden");
+                    msgList.innerHTML = "";
+                    oldestMessageKey = null;
+                    const newUrl =
+                        window.location.origin +
+                        window.location.pathname +
+                        "?room=" +
+                        id;
+                    window.history.replaceState(null, "", newUrl);
+                    initChatListener(id);
+                };
 
-            chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
+                const initChatListener = (id) => {
+                    const chatRef = db.ref(`chats/${id}`).limitToLast(30);
+                    chatRef.on("value", (snapshot) => {
+                        const data = snapshot.val();
+                        msgList.innerHTML = "";
+                        if (data) {
+                            const keys = Object.keys(data);
+                            oldestMessageKey = keys[0];
+                            keys.forEach((key) =>
+                                renderMessage(key, data[key])
+                            );
+                            loadMoreBtn.classList.toggle(
+                                "hidden",
+                                keys.length < 30
+                            );
+                            msgContainer.scrollTop = msgContainer.scrollHeight;
+                        } else {
+                            msgList.innerHTML = `<div class="text-center py-10 text-slate-400 text-[10px] uppercase font-bold tracking-widest">No messages yet</div>`;
+                        }
+                    });
+                };
 
-            msgInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !isMobile && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                const createMessageElement = (key, msg) => {
+                    const isMe = msg.sender === userId;
+                    const div = document.createElement("div");
+                    div.className = `message-row flex items-start gap-1 ${
+                        isMe ? "flex-row-reverse" : "flex-row"
+                    }`;
+                    const time = new Date(msg.timestamp).toLocaleTimeString(
+                        [],
+                        { hour: "2-digit", minute: "2-digit" }
+                    );
+                    const wrapper = document.createElement("div");
+                    wrapper.className = `relative max-w-[80%] px-3.5 py-2.5 ${
+                        isMe
+                            ? "bg-indigo-600 text-white rounded-2xl rounded-tr-none shadow-md"
+                            : "bg-white border border-slate-100 text-slate-800 rounded-2xl rounded-tl-none shadow-sm"
+                    }`;
+                    wrapper.innerHTML = `
+                    <p class="text-sm break-words whitespace-pre-wrap leading-relaxed">${msg.text}</p>
+                    <div class="flex items-center justify-end gap-1.5 mt-1.5 opacity-50">
+                        <span class="text-[8px] font-bold tracking-tighter uppercase">${time}</span>
+                    </div>
+                `;
+                    const actions = document.createElement("div");
+                    actions.className = `flex flex-col gap-1 action-btn transition-all self-center ${
+                        isMe ? "items-end" : "items-start"
+                    }`;
+                    const delBtn = document.createElement("button");
+                    delBtn.className =
+                        "p-1.5 text-slate-300 hover:text-rose-500 transition-colors";
+                    delBtn.innerHTML =
+                        '<i class="fa-solid fa-trash-can text-[10px]"></i>';
+                    delBtn.onclick = () => window.confirmDeleteMessage(key);
+                    const copyBtn = document.createElement("button");
+                    copyBtn.className =
+                        "p-1.5 text-slate-300 hover:text-indigo-500 transition-colors";
+                    copyBtn.innerHTML =
+                        '<i class="fa-solid fa-copy text-[10px]"></i>';
+                    copyBtn.onclick = () => {
+                        navigator.clipboard.writeText(msg.text);
+                        copyBtn.innerHTML =
+                            '<i class="fa-solid fa-check text-green-500 text-[10px]"></i>';
+                        setTimeout(
+                            () =>
+                                (copyBtn.innerHTML =
+                                    '<i class="fa-solid fa-copy text-[10px]"></i>'),
+                            2000
+                        );
+                    };
+                    actions.appendChild(delBtn);
+                    actions.appendChild(copyBtn);
+                    div.appendChild(wrapper);
+                    div.appendChild(actions);
+                    return div;
+                };
+
+                const renderMessage = (key, msg) =>
+                    msgList.appendChild(createMessageElement(key, msg));
+
+                const sendMessage = () => {
+                    const text = msgInput.value.trim();
+                    if (!text || !currentChatId) return;
+                    db.ref(`chats/${currentChatId}`).push({
+                        text,
+                        sender: userId,
+                        timestamp: Date.now(),
+                    });
+                    msgInput.value = "";
+                    msgInput.style.height = "auto";
+                };
+
+                chatForm.onsubmit = (e) => {
                     e.preventDefault();
                     sendMessage();
-                }
+                };
+                msgInput.onkeydown = (e) => {
+                    if (e.key === "Enter" && !isMobile && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                };
+                msgInput.oninput = function () {
+                    this.style.height = "auto";
+                    this.style.height = this.scrollHeight + "px";
+                };
+
+                // Start Logic
+                window.startNewChat = () => {
+                    let id = "";
+                    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+                    for (let i = 0; i < 4; i++)
+                        id += chars.charAt(
+                            Math.floor(Math.random() * chars.length)
+                        );
+                    enterRoom(id);
+                };
+                window.joinChat = () => {
+                    const id = joinInput.value.toLowerCase().trim();
+                    if (id.length === 4) {
+                        enterRoom(id);
+                    } else if (id.length > 0) {
+                        joinInput.classList.add("border-rose-400");
+                        setTimeout(
+                            () => joinInput.classList.remove("border-rose-400"),
+                            1000
+                        );
+                    }
+                };
+                window.exitChat = () => {
+                    viewChat.classList.add("hidden");
+                    viewLanding.classList.remove("hidden");
+                    currentChatId = null;
+                    window.history.replaceState(
+                        null,
+                        "",
+                        window.location.pathname
+                    );
+                };
+                window.copyRoomId = () => {
+                    navigator.clipboard.writeText(
+                        `https://lumifillet.web.app/?room=${currentChatId}`
+                    );
+                };
+                window.showQR = () => {
+                    document.getElementById("qrcode").innerHTML = "";
+                    new QRCode(document.getElementById("qrcode"), {
+                        text: `https://lumifillet.web.app/?room=${currentChatId}`,
+                        width: 180,
+                        height: 180,
+                        colorDark: "#4f46e5",
+                        correctLevel: QRCode.CorrectLevel.H,
+                    });
+                    document.getElementById("qr-room-id-text").innerText =
+                        currentChatId.toUpperCase();
+                    document
+                        .getElementById("qr-modal")
+                        .classList.remove("hidden");
+                };
+                window.hideQR = () =>
+                    document.getElementById("qr-modal").classList.add("hidden");
+
+                const roomParam = new URLSearchParams(
+                    window.location.search
+                ).get("room");
+                if (roomParam?.length === 4) enterRoom(roomParam.toLowerCase());
             });
-
-            msgInput.addEventListener('input', function () {
-                this.style.height = 'auto';
-                this.style.height = (this.scrollHeight) + 'px';
-            });
-
-            const roomParam = new URLSearchParams(window.location.search).get('room');
-            if (roomParam && roomParam.length === 4) enterRoom(roomParam.toLowerCase());
-        });
-    </script>
-</body>
-
+        </script>
+    </body>
 </html>
